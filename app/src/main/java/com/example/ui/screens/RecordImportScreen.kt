@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -292,6 +293,7 @@ fun RecordImportScreen(
                                         if (recordingPhase == RecordingPhase.RECORDING) onPauseRecording()
                                         else onResumeRecording()
                                     },
+                                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
                                     colors = ButtonDefaults.filledTonalButtonColors(
                                         containerColor = AmberContainer,
                                         contentColor = AmberSoft
@@ -324,6 +326,7 @@ fun RecordImportScreen(
 
                                 FilledTonalButton(
                                     onClick = onAddMarker,
+                                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
                                     colors = ButtonDefaults.filledTonalButtonColors(
                                         containerColor = GlassSurfaceStrong,
                                         contentColor = AmberSoft
@@ -334,12 +337,13 @@ fun RecordImportScreen(
                                         .testTag("record_add_marker_button")
                                 ) {
                                     Icon(Icons.Rounded.BookmarkAdd, contentDescription = null, modifier = Modifier.size(18.dp))
-                                    Spacer(modifier = Modifier.width(5.dp))
+                                    Spacer(modifier = Modifier.width(6.dp))
                                     Text(stringResource(R.string.record_btn_add_marker), style = MaterialTheme.typography.labelMedium)
                                 }
 
                                 OutlinedButton(
                                     onClick = onDiscardRecording,
+                                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
                                     shape = RoundedCornerShape(14.dp),
                                     border = androidx.compose.foundation.BorderStroke(1.dp, GlassBorderBright),
                                     modifier = Modifier
@@ -481,6 +485,7 @@ fun RecordImportScreen(
                 ) {
                     Button(
                         onClick = onSendToVoiceChanger,
+                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = AmberGold, contentColor = ObsidianDeep),
                         shape = RoundedCornerShape(14.dp),
                         modifier = Modifier
@@ -495,6 +500,7 @@ fun RecordImportScreen(
 
                     FilledTonalButton(
                         onClick = onSendToEffects,
+                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
                         colors = ButtonDefaults.filledTonalButtonColors(
                             containerColor = AmberContainer,
                             contentColor = AmberSoft

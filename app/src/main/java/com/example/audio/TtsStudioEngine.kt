@@ -57,7 +57,8 @@ class TtsStudioEngine(private val context: Context) {
         userPitch: Float,
         destWavFile: File,
         warmthBoostDb: Float = 0f,
-        clarityBoostDb: Float = 0f
+        clarityBoostDb: Float = 0f,
+        studioRoom: com.example.model.StudioVoiceRoom = com.example.model.StudioVoiceRoom.DRY
     ): Result<TtsSynthesisResult> = withContext(Dispatchers.IO) {
         val engine = tts
         if (engine == null || !_isReady.value) {
@@ -133,18 +134,20 @@ class TtsStudioEngine(private val context: Context) {
             return@withContext Result.failure(IllegalStateException("الملف الناتج فارغ أو غير مدعوم"))
         }
 
-        val mastered = if (warmthBoostDb > 0f || clarityBoostDb > 0f) {
-            AudioDspProcessor.applyEffects(
-                samples,
-                com.example.model.AudioEffectsConfig(
-                    warmthAmount = (warmthBoostDb / 10f).coerceIn(0f, 0.35f),
-                    clarityAmount = (clarityBoostDb / 10f).coerceIn(0f, 0.4f),
-                    compressionAmount = 0.25f
-                )
-            )
-        } else {
-            samples
+        val baseRoom = when (studioRoom) {
+            com.example.model.StudioVoiceRoom.DRY -> com.example.model.AudioEffectsConfig(compressionAmount = 0.25f)
+            com.example.model.StudioVoiceRoom.PODCAST -> com.example.model.AudioEffectsConfig.clearPodcastPreset()
+            com.example.model.StudioVoiceRoom.CINEMA -> com.example.model.AudioEffectsConfig.epicCinemaPreset()
+            com.example.model.StudioVoiceRoom.HARAM -> com.example.model.AudioEffectsConfig.haramSubtlePreset()
+            com.example.model.StudioVoiceRoom.RADIO -> com.example.model.AudioEffectsConfig.radioBroadcastPreset()
         }
+        val mastered = AudioDspProcessor.applyEffects(
+            samples,
+            baseRoom.copy(
+                warmthAmount = (warmthBoostDb / 10f).coerceIn(0f, 0.55f),
+                clarityAmount = (clarityBoostDb / 10f).coerceIn(0f, 0.60f)
+            )
+        )
 
         val normalized = AudioDspProcessor.normalizeSamples(mastered, 0.85f)
         WavCodec.writeWavMono(destWavFile, normalized, WavCodec.STUDIO_SAMPLE_RATE)

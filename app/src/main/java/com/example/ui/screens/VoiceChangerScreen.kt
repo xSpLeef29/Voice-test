@@ -63,7 +63,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.model.AudioClip
+import com.example.model.VoiceArchetype
 import com.example.model.VoiceCharacter
+import com.example.ui.components.CartoonCharacterAvatar
 import com.example.ui.components.EmptyClipPromptCard
 import com.example.ui.components.FlowSpectrumVisualizer
 import com.example.ui.components.GlassCard
@@ -308,20 +310,35 @@ private fun VoiceCharacterCard(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
+        val cartoonArchetype = when (meta.character) {
+            VoiceCharacter.WOMAN -> VoiceArchetype.YOUNG_WOMAN
+            VoiceCharacter.CHILD -> VoiceArchetype.BOY
+            VoiceCharacter.MAN -> VoiceArchetype.YOUNG_MAN
+            else -> null
+        }
         Box(
             modifier = Modifier
-                .size(42.dp)
+                .size(44.dp)
                 .clip(CircleShape)
                 .background(meta.accent.copy(alpha = if (selected) 0.24f else 0.13f))
-                .border(1.dp, meta.accent.copy(alpha = 0.42f), CircleShape),
+                .border(1.dp, meta.accent.copy(alpha = 0.45f), CircleShape),
             contentAlignment = Alignment.Center
         ) {
-            Icon(
-                imageVector = meta.icon,
-                contentDescription = stringResource(meta.titleRes),
-                tint = meta.accent,
-                modifier = Modifier.size(22.dp)
-            )
+            if (cartoonArchetype != null) {
+                CartoonCharacterAvatar(
+                    archetype = cartoonArchetype,
+                    seedKey = meta.character.id,
+                    accentColor = meta.accent,
+                    modifier = Modifier.fillMaxSize()
+                )
+            } else {
+                Icon(
+                    imageVector = meta.icon,
+                    contentDescription = stringResource(meta.titleRes),
+                    tint = meta.accent,
+                    modifier = Modifier.size(22.dp)
+                )
+            }
         }
         Text(
             text = stringResource(meta.titleRes),

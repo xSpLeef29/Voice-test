@@ -80,29 +80,64 @@ class AudioDspTest {
     }
 
     @Test
-    fun creatorVoiceCatalogIncludesRequestedMinecraftYouTubersWithValidAvatars() {
-        val youTubers = com.example.model.CreatorVoiceCatalog.minecraftYouTubers
-        assertEquals("Expected 16 Minecraft YouTubers", 16, youTubers.size)
-        val ids = youTubers.map { it.id }.toSet()
-        listOf(
-            "ury",
-            "ameer_slow",
-            "mustafa_go",
-            "estube_gaming",
-            "last_modded",
-            "khaled_speed",
-            "fozan"
-        ).forEach { expectedId ->
-            assertTrue("Missing expected creator $expectedId", ids.contains(expectedId))
+    fun creatorVoiceCatalogIncludesAllDialectsAndStudioVoices() {
+        assertEquals(2, com.example.model.TtsCategoryTab.entries.size)
+
+        val studioVoices = com.example.model.CreatorVoiceCatalog.studioProVoices
+        assertEquals(14, studioVoices.size)
+        assertTrue(studioVoices.any { it.gender == com.example.model.VoiceGender.MALE })
+        assertTrue(studioVoices.any { it.gender == com.example.model.VoiceGender.FEMALE })
+        assertTrue(studioVoices.any { it.ageGroup == com.example.model.VoiceAgeGroup.ELDER })
+
+        val dialectVoices = com.example.model.CreatorVoiceCatalog.dialectVoices
+        assertEquals(44, dialectVoices.size)
+        assertTrue(dialectVoices.any { it.ageGroup == com.example.model.VoiceAgeGroup.CHILD })
+        assertTrue(dialectVoices.any { it.ageGroup == com.example.model.VoiceAgeGroup.ELDER })
+        com.example.model.ArabDialect.entries.forEach { dialect ->
+            assertTrue("Missing pronunciationGuide for ${dialect.code}", dialect.pronunciationGuide.isNotBlank())
+            assertTrue("Missing signatureVocabulary for ${dialect.code}", dialect.signatureVocabulary.isNotBlank())
+            val matches = dialectVoices.filter { it.dialect == dialect }
+            assertTrue("Expected at least 2 voices for dialect ${dialect.code}", matches.size >= 2)
+            assertTrue("Missing male voice for ${dialect.code}", matches.any { it.gender == com.example.model.VoiceGender.MALE })
+            assertTrue("Missing female voice for ${dialect.code}", matches.any { it.gender == com.example.model.VoiceGender.FEMALE })
         }
-        youTubers.forEach { creator ->
-            assertTrue("Missing YouTube avatar URL for ${creator.id}", creator.avatarUrl.startsWith("https://yt3.googleusercontent.com/"))
-            assertTrue("Missing speaking style for ${creator.id}", creator.speakingStylePrompt.isNotBlank())
-            assertTrue("Missing sample intro for ${creator.id}", creator.sampleIntroLine.isNotBlank())
+
+        val all = com.example.model.CreatorVoiceCatalog.allVoices
+        assertEquals(58, all.size)
+        assertEquals("Duplicate voice IDs detected", all.size, all.map { it.id }.toSet().size)
+        all.forEach { voice ->
+            assertTrue("Empty style prompt on ${voice.id}", voice.speakingStylePrompt.isNotBlank())
+            assertTrue("Empty sample intro on ${voice.id}", voice.sampleIntroLine.isNotBlank())
+            assertTrue("Empty Gemini voice on ${voice.id}", voice.geminiVoiceName.isNotBlank())
         }
-        assertEquals(6, com.example.model.CreatorVoiceCatalog.studioProVoices.size)
-        assertEquals(22, com.example.model.CreatorVoiceCatalog.allVoices.size)
-        assertEquals("ury", com.example.model.CreatorVoiceCatalog.findById("unknown").id)
+        assertEquals("dialect_sa_nawaf", com.example.model.CreatorVoiceCatalog.findById("unknown").id)
+    }
+
+    @Test
+    fun expressiveTonesDialectsAndStudioRoomsAreConfigured() {
+        assertEquals(6, com.example.model.TtsTone.entries.size)
+        assertEquals(3, com.example.model.DialectDepth.entries.size)
+        assertEquals(5, com.example.model.StudioVoiceRoom.entries.size)
+        assertEquals(18, com.example.model.ArabDialect.entries.size)
+        assertEquals(2, com.example.model.TtsQualityMode.entries.size)
+        assertEquals(3, com.example.model.VoiceAgeGroup.entries.size)
+        assertEquals(8, com.example.model.VoiceArchetype.entries.size)
+        assertTrue(com.example.model.TtsPersona.MALE.pitchMultiplier < com.example.model.TtsPersona.FEMALE.pitchMultiplier)
+    }
+
+    @Test
+    fun inMemoryWavBytesDecodeMatchesFileRoundTrip() {
+        val a = generateSineSamples(260f, 0.2f)
+        val tmp = File.createTempFile("sada_mem_test", ".wav")
+        try {
+            WavCodec.writeWavMono(tmp, a)
+            val bytes = tmp.readBytes()
+            val decoded = WavCodec.readWavMonoSamplesFromBytes(bytes)
+            assertEquals(a.size, decoded.size)
+            assertEquals(a[42], decoded[42])
+        } finally {
+            tmp.delete()
+        }
     }
 
     @Test

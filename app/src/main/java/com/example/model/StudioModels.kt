@@ -40,17 +40,182 @@ enum class VoiceCharacter(
 }
 
 enum class TtsPersona(val rateMultiplier: Float, val pitchMultiplier: Float) {
-    MALE(0.95f, 0.82f),
-    FEMALE(1.00f, 1.18f),
-    CHILD(1.08f, 1.42f),
-    NARRATIVE(0.88f, 0.95f),
-    NEWS(1.06f, 1.02f)
+    MALE(0.95f, 0.78f),
+    FEMALE(1.00f, 1.22f),
+    CHILD(1.08f, 1.46f),
+    NARRATIVE(0.89f, 0.90f),
+    NEWS(1.04f, 0.96f)
 }
 
 enum class TtsTone(val rateOffset: Float, val pitchOffset: Float) {
     CLEAR(0.0f, 0.0f),
     WARM(-0.07f, -0.05f),
-    ENERGETIC(0.08f, 0.06f)
+    ENERGETIC(0.08f, 0.06f),
+    DOCUMENTARY(-0.10f, -0.08f),
+    NEWSCASTER(0.05f, 0.02f),
+    WHISPER(-0.12f, -0.04f)
+}
+
+enum class VoiceGender(val labelAr: String) {
+    MALE("رجالي"),
+    FEMALE("نسائي")
+}
+
+enum class VoiceAgeGroup(val labelAr: String) {
+    CHILD("أطفال"),
+    YOUTH("شباب"),
+    ELDER("شيبان")
+}
+
+enum class VoiceArchetype {
+    BOY,
+    GIRL,
+    YOUNG_MAN,
+    YOUNG_WOMAN,
+    ELDER_MAN,
+    ELDER_WOMAN,
+    NARRATOR_PRO,
+    HOST_PRO
+}
+
+enum class TtsQualityMode(val labelAr: String) {
+    FAST("توليد فائق السرعة"),
+    STUDIO_HD("جودة استوديو HD")
+}
+
+enum class TtsCategoryTab {
+    DIALECTS,
+    STUDIO
+}
+
+enum class DialectDepth(val labelAr: String, val promptDirective: String) {
+    LIGHT("خفيفة مفهومة", "بلهجة خفيفة واضحة وسلسة يفهمها جميع العرب مع الحفاظ على الطابع المحلي"),
+    BALANCED("أصيلة متزنة", "بلهجة محلية أصيلة واضحة بمفرداتها الشعبية وطريقة نطقها وإيقاعها الخاص"),
+    DEEP("عميقة متقنة", "بلهجة محلية عميقة جداً بمفرداتها التراثية والشعبية الدقيقة ومخارجها ومدّها الصوتي الخالص")
+}
+
+enum class StudioVoiceRoom(val labelAr: String) {
+    DRY("استوديو معزول"),
+    PODCAST("بودكاست"),
+    CINEMA("سينمائي"),
+    HARAM("وقار الحرم"),
+    RADIO("إذاعي")
+}
+
+enum class ArabDialect(
+    val labelAr: String,
+    val code: String,
+    val pronunciationGuide: String,
+    val signatureVocabulary: String
+) {
+    MSA(
+        labelAr = "الفصحى",
+        code = "MSA",
+        pronunciationGuide = "نطق عربي فصيح سليم المخارج مع ضبط أواخر الكلمات والوقف الطبيعي",
+        signatureVocabulary = "مرحباً، أهلاً بكم، أتحدث العربية الفصحى، بكل سرور"
+    ),
+    SA(
+        labelAr = "السعودية",
+        code = "SA",
+        pronunciationGuide = "مخارج نجدية وحجازية أصيلة، ترقيق الكاف الخفيفة، مدّ طبيعي في نهاية الجمل، ونبرة مجالس هادئة",
+        signatureVocabulary = "يا هلا والله، وش أخبارك، الحين، أسولف، زين، طال عمرك، مرّة، كذا"
+    ),
+    EG(
+        labelAr = "مصر",
+        code = "EG",
+        pronunciationGuide = "جيم قاهرية صلبة (g)، قلب القاف همزة سلسة، كسر حروف المضارعة، وإيقاع قاهري مرح متدفق",
+        signatureVocabulary = "إزيك، عامل إيه، النهارده، دلوقتي، أوي، كده، باتكلم، عشان"
+    ),
+    IQ(
+        labelAr = "العراق",
+        code = "IQ",
+        pronunciationGuide = "نطق أصيل لحرف الـ گ (قاف ثقيلة) والـ چ، إمالة بغدادية دافئة، وتنغيم عراقي عاطفي حنون",
+        signatureVocabulary = "هلا والله، شلونكم، أني، أحچي، هسه، وياكم، گاعدين، كلش، شگو ماگو"
+    ),
+    SY(
+        labelAr = "سوريا",
+        code = "SY",
+        pronunciationGuide = "إمالة دمشقية ناعمة في الألف، تخفيف القاف همزة شامية، ومد موسيقي دافئ مريح",
+        signatureVocabulary = "يا مية أهلاً، شو أخباركن، عم إحكي، هلأ، كتير، هيك، مشان، تقبرني"
+    ),
+    AE(
+        labelAr = "الإمارات",
+        code = "AE",
+        pronunciationGuide = "لهجة خليجية إماراتية رصينة وهادئة مع ياء بديلة للجيم أحياناً وكاف مرققة ووقار إذاعي",
+        signatureVocabulary = "مرحباً الساع، شحالك، أرمس، الحين، وايد، الغالي، فالك طيب، السالفة"
+    ),
+    KW(
+        labelAr = "الكويت",
+        code = "KW",
+        pronunciationGuide = "لهجة كويتية عفوية بنطق الجيم ياءً والـ چاء أحياناً ومد كويتي محبب في آخر الكلمات",
+        signatureVocabulary = "شلونكم، قواكم الله، صج، أتحچى، الحين، وايد، شخباركم، عيل"
+    ),
+    LB(
+        labelAr = "لبنان",
+        code = "LB",
+        pronunciationGuide = "تخفيف القاف، إمالة بيروتية أنيقة وخفيفة، وانسيابية سريعة عصرية دافئة",
+        signatureVocabulary = "مرحبا، كيفكن، شو، عم إحكي، هلق، كتير، عنجد، بدّي"
+    ),
+    JO(
+        labelAr = "الأردن",
+        code = "JO",
+        pronunciationGuide = "قاف عربية واضحة أو گاف أردنية حسب السياق بنبرة عمّانية متزنة واثقة",
+        signatureVocabulary = "حيّ الله، كيف حالكم، بحكي، هسا، كثير، شو، زلمة، يسعد مساكم"
+    ),
+    PS(
+        labelAr = "فلسطين",
+        code = "PS",
+        pronunciationGuide = "نبرة مقدسية أو مدنية دافئة صادقة، تخفيف القاف بلطف، وتشديد حنون على الحروف",
+        signatureVocabulary = "يا هلا فيكم، كيفك، بحكي، هلقيت، كتير، إشي، شو، يسعد أوقاتكم"
+    ),
+    MA(
+        labelAr = "المغرب",
+        code = "MA",
+        pronunciationGuide = "دارجة مغربية بيضاء بتسكين أوائل الكلمات وإيقاع مغاربي مميز وواضح دون تعقيد",
+        signatureVocabulary = "لاباس عليك، كنهضر، دابا، بزاف، زوينة، فكاع، مزيان، علاش"
+    ),
+    DZ(
+        labelAr = "الجزائر",
+        code = "DZ",
+        pronunciationGuide = "لهجة جزائرية عاصمية حماسية واضحة بتشديد الإيقاع ونطق أصيل للكلمات المغاربية",
+        signatureVocabulary = "واش راك، خاوتي، نهدر، دروك، بزاف، صحا، كامل، سييني"
+    ),
+    TN(
+        labelAr = "تونس",
+        code = "TN",
+        pronunciationGuide = "نطق تونسي رشيق بنون المضارع الجمعية (نحكي) وقاف واضحة وتنغيم تونسي محبب",
+        signatureVocabulary = "عسلامة، شنية أحوالك، نحكي، برشا، مزيان، توا، على خير، يزي"
+    ),
+    YE(
+        labelAr = "اليمن",
+        code = "YE",
+        pronunciationGuide = "مخارج عربية أصيلة رخيمة مع قاف صافية وجيم قاسية أحياناً ووقار يماني دافئ",
+        signatureVocabulary = "حياكم الله، كيف حالكم، أتهرّج، ذلحين، أشتي، قوي، ما بش، ساع"
+    ),
+    SD(
+        labelAr = "السودان",
+        code = "SD",
+        pronunciationGuide = "نبرة سودانية سمحة دافئة وبطيئة الإيقاع بمخارج واضحة وبساطة محببة",
+        signatureVocabulary = "حبابكم، كيف أخبارك، بتكلم، هسي، شديد، سمح، زول، أها"
+    ),
+    OM(
+        labelAr = "عُمان",
+        code = "OM",
+        pronunciationGuide = "نطق عُماني هادئ ورزين بقاف واضحة فصيحة المخرج وإيقاع وقور مريح",
+        signatureVocabulary = "حياكم الله، مو أخباركم، أرمس، تو، واجد، زين، الغالي، باه"
+    ),
+    QA(
+        labelAr = "قطر",
+        code = "QA",
+        pronunciationGuide = "لهجة خليجية قطرية فخمة وإعلامية مع گاف خفيفة ووقار حواري هادئ",
+        signatureVocabulary = "يا مرحبا ومسهلا، شخباركم، أسولف، الحين، وايد، فديتكم، حياكم"
+    ),
+    BH(
+        labelAr = "البحرين",
+        code = "BH",
+        pronunciationGuide = "نبرة بحرينية ناعمة وودودة بتخفيف الجيم والـ گاف وإيقاع خليجي لطيف",
+        signatureVocabulary = "يا هلا، شلونكم، أتحچى، الحين، وايد، صج، الله يسلمك، يبه"
+    )
 }
 
 enum class AcousticHallPreset {

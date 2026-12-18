@@ -55,6 +55,10 @@ object WavCodec {
     fun readWavMonoSamples(file: File): ShortArray {
         if (!file.exists() || file.length() < 44L) return ShortArray(0)
         val bytes = FileInputStream(file).use { it.readBytes() }
+        return readWavMonoSamplesFromBytes(bytes)
+    }
+
+    fun readWavMonoSamplesFromBytes(bytes: ByteArray): ShortArray {
         if (bytes.size < 44) return ShortArray(0)
 
         val riff = String(bytes, 0, 4, Charsets.US_ASCII)

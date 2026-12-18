@@ -81,6 +81,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -187,6 +188,13 @@ fun SadaStudioRoot() {
 
     var showSplash by remember { mutableStateOf(true) }
     var autoSignInDone by remember { mutableStateOf(auth.currentUser != null) }
+    var isGuestMode by rememberSaveable { mutableStateOf(false) }
+
+    LaunchedEffect(currentUser) {
+        if (currentUser != null) {
+            isGuestMode = false
+        }
+    }
 
     LaunchedEffect(Unit) {
         if (auth.currentUser == null) {
@@ -200,20 +208,24 @@ fun SadaStudioRoot() {
 
     Box(modifier = Modifier.fillMaxSize()) {
         val activeUser = currentUser
-        if (activeUser == null) {
-            AuthStudioScreen()
+        if (activeUser == null && !isGuestMode) {
+            AuthStudioScreen(
+                onContinueAsGuest = { isGuestMode = true }
+            )
         } else {
-            key(activeUser.uid) {
-                val firestoreRepo = remember(activeUser.uid) {
-                    FirestoreStudioRepository(appContext)
+            val sessionUid = activeUser?.uid ?: StudioViewModel.GUEST_USER_ID
+            val isGuest = activeUser == null
+            key(sessionUid) {
+                val firestoreRepo = remember(activeUser?.uid) {
+                    if (activeUser != null) FirestoreStudioRepository(appContext) else null
                 }
                 val studioViewModel: StudioViewModel = viewModel(
-                    key = activeUser.uid,
+                    key = sessionUid,
                     factory = viewModelFactory {
                         initializer {
                             StudioViewModel(
                                 appContext = appContext,
-                                currentUserId = activeUser.uid,
+                                currentUserId = sessionUid,
                                 firestoreRepo = firestoreRepo
                             )
                         }
@@ -221,6 +233,8 @@ fun SadaStudioRoot() {
                 )
                 SadaStudioApp(
                     currentUser = activeUser,
+                    isGuest = isGuest,
+                    onExitGuestMode = { isGuestMode = false },
                     viewModel = studioViewModel,
                     splashVisible = showSplash || !autoSignInDone
                 )
@@ -242,7 +256,9 @@ fun SadaStudioRoot() {
 
 @Composable
 fun SadaStudioApp(
-    currentUser: FirebaseUser,
+    currentUser: FirebaseUser?,
+    isGuest: Boolean,
+    onExitGuestMode: () -> Unit,
     viewModel: StudioViewModel,
     splashVisible: Boolean
 ) {
@@ -333,18 +349,43 @@ fun SadaStudioApp(
 
     val handleSignOut: () -> Unit = {
         viewModel.stopAllAudioForSignOut()
-        scope.launch {
-            GoogleAuthHelper.signOutCompletely(context, Firebase.auth)
+        if (isGuest) {
+            onExitGuestMode()
+        } else {
+            scope.launch {
+                GoogleAuthHelper.signOutCompletely(context, Firebase.auth)
+            }
         }
     }
 
-    val displayName = uiState.userProfile?.displayName?.takeIf { it.isNotBlank() }
-        ?: currentUser.displayName?.takeIf { it.isNotBlank() }
-        ?: currentUser.email?.substringBefore("@")
-        ?: "مبدع صدى"
+    val handleLinkGoogleAccount: () -> Unit = {
+        val activity = context.findActivity()
+        if (activity != null) {
+            scope.launch {
+                val result = GoogleAuthHelper.signInWithGoogleInteractive(activity, Firebase.auth)
+                result.onFailure { err ->
+                    snackbarHostState.showSnackbar(err.message ?: "تعذر تسجيل الدخول بكوكل")
+                }
+            }
+        }
+    }
 
-    val photoUrl = uiState.userProfile?.photoUrl?.takeIf { it.isNotBlank() }
-        ?: currentUser.photoUrl?.toString()
+    val guestDisplayName = stringResource(R.string.hub_guest_name)
+    val displayName = if (isGuest) {
+        guestDisplayName
+    } else {
+        uiState.userProfile?.displayName?.takeIf { it.isNotBlank() }
+            ?: currentUser?.displayName?.takeIf { it.isNotBlank() }
+            ?: currentUser?.email?.substringBefore("@")
+            ?: "مبدع صدى"
+    }
+
+    val photoUrl = if (isGuest) {
+        null
+    } else {
+        uiState.userProfile?.photoUrl?.takeIf { it.isNotBlank() }
+            ?: currentUser?.photoUrl?.toString()
+    }
 
     StudioAtmosphericBackground {
         BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
@@ -461,6 +502,7 @@ fun SadaStudioApp(
                                 StudioTab.HOME -> HomeStudioHubScreen(
                                     userDisplayName = displayName,
                                     userPhotoUrl = photoUrl,
+                                    isGuest = isGuest,
                                     activeClip = uiState.activeClip,
                                     clipsCount = libraryClips.size,
                                     cloudProjectsCount = uiState.cloudProjects.size,
@@ -469,6 +511,7 @@ fun SadaStudioApp(
                                     onTogglePlay = { viewModel.player.togglePlayPause() },
                                     onOpenTab = viewModel::selectTab,
                                     onImportAudioDirect = launchImport,
+                                    onLinkGoogleAccount = handleLinkGoogleAccount,
                                     onSignOut = handleSignOut
                                 )
 
@@ -523,7 +566,15 @@ fun SadaStudioApp(
                                 StudioTab.TTS -> TtsStudioScreen(
                                     text = uiState.ttsText,
                                     selectedCreator = uiState.selectedCreator,
-                                    youTubersTabSelected = uiState.ttsYouTubersTab,
+                                    categoryTab = uiState.ttsCategoryTab,
+                                    genderFilter = uiState.ttsGenderFilter,
+                                    ageFilter = uiState.ttsAgeFilter,
+                                    dialectFilter = uiState.ttsDialectFilter,
+                                    dialectDepth = uiState.ttsDialectDepth,
+                                    studioRoom = uiState.ttsStudioRoom,
+                                    qualityMode = uiState.ttsQualityMode,
+                                    warmthBoost = uiState.ttsWarmthBoost,
+                                    clarityBoost = uiState.ttsClarityBoost,
                                     useCloudAiVoice = uiState.useCloudAiVoice,
                                     tone = uiState.ttsTone,
                                     rate = uiState.ttsRate,
@@ -531,14 +582,27 @@ fun SadaStudioApp(
                                     ttsReady = ttsReady,
                                     isGenerating = uiState.isGeneratingTts,
                                     isGeneratingAiScript = uiState.isGeneratingAiScript,
+                                    previewingCreatorId = uiState.previewingCreatorId,
+                                    previewLoadingCreatorId = uiState.previewLoadingCreatorId,
                                     aiTtsError = uiState.aiTtsError,
                                     generatedClip = uiState.lastGeneratedTtsClip,
                                     isPlaying = isPlaying,
                                     playbackSpectrumFlow = viewModel.playbackSpectrum,
                                     onTextChange = viewModel::updateTtsText,
                                     onSelectCreator = viewModel::selectCreator,
-                                    onSelectTabMode = viewModel::setTtsYouTubersTab,
+                                    onSelectCategoryTab = viewModel::selectTtsCategoryTab,
+                                    onSelectGenderFilter = viewModel::setTtsGenderFilter,
+                                    onSelectAgeFilter = viewModel::setTtsAgeFilter,
+                                    onSelectDialectFilter = viewModel::setTtsDialectFilter,
+                                    onSelectDialectDepth = viewModel::setTtsDialectDepth,
+                                    onSelectStudioRoom = viewModel::setTtsStudioRoom,
+                                    onSelectQualityMode = viewModel::setTtsQualityMode,
+                                    onApplyQuickTemplate = viewModel::applyQuickScriptTemplate,
+                                    onWarmthChange = viewModel::updateTtsWarmth,
+                                    onClarityChange = viewModel::updateTtsClarity,
+                                    onResetTuning = viewModel::resetTtsTuning,
                                     onToggleCloudAiVoice = viewModel::toggleCloudAiVoice,
+                                    onPreviewVoice = viewModel::previewVoice,
                                     onGenerateAiScript = viewModel::generateAiCreatorScript,
                                     onSelectTone = viewModel::selectTtsTone,
                                     onRateChange = viewModel::updateTtsRate,

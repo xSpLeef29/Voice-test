@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -232,25 +233,27 @@ fun AudioEffectsScreen(
                 ) {
                     OutlinedButton(
                         onClick = onResetEffects,
+                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
                         shape = RoundedCornerShape(14.dp),
                         border = androidx.compose.foundation.BorderStroke(1.dp, GlassBorderBright),
                         modifier = Modifier
-                            .weight(0.85f)
+                            .weight(0.90f)
                             .height(46.dp)
                             .testTag("fx_reset_btn")
                     ) {
                         Icon(Icons.Rounded.RestartAlt, contentDescription = null, tint = TextSecondary, modifier = Modifier.size(18.dp))
-                        Spacer(modifier = Modifier.width(5.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
                         Text(stringResource(R.string.fx_reset_btn), style = MaterialTheme.typography.labelMedium, color = TextSecondary)
                     }
 
                     Button(
                         onClick = onSaveProcessedClip,
                         enabled = !isProcessing,
+                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = AmberGold, contentColor = ObsidianDeep),
                         shape = RoundedCornerShape(14.dp),
                         modifier = Modifier
-                            .weight(1.35f)
+                            .weight(1.30f)
                             .height(46.dp)
                             .testTag("fx_save_processed_btn")
                     ) {

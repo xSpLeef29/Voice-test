@@ -19,16 +19,23 @@ import com.example.data.FirestoreStudioRepository
 import com.example.data.UserProfile
 import com.example.data.VoiceProjectRecord
 import com.example.model.AcousticHallPreset
+import com.example.model.ArabDialect
 import com.example.model.AudioClip
 import com.example.model.AudioEffectsConfig
 import com.example.model.AudioMarker
 import com.example.model.ClipSourceType
 import com.example.model.CreatorVoiceCatalog
 import com.example.model.CreatorVoiceProfile
+import com.example.model.DialectDepth
 import com.example.model.RecordingPhase
 import com.example.model.StudioTab
+import com.example.model.StudioVoiceRoom
+import com.example.model.TtsCategoryTab
+import com.example.model.TtsQualityMode
 import com.example.model.TtsTone
+import com.example.model.VoiceAgeGroup
 import com.example.model.VoiceCharacter
+import com.example.model.VoiceGender
 import com.google.firebase.Firebase
 import com.google.firebase.auth.auth
 import kotlinx.coroutines.CancellationException
@@ -47,6 +54,7 @@ import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import java.util.concurrent.ConcurrentHashMap
 
 data class StudioUiState(
     val activeTab: StudioTab = StudioTab.HOME,
@@ -62,16 +70,26 @@ data class StudioUiState(
     val voiceWetDryMix: Float = 0.85f,
     val isProcessingVoice: Boolean = false,
     val voicePreviewReady: Boolean = false,
-    // TTS & AI YouTubers Studio
+    // TTS & AI Dialects Studio
     val ttsText: String = "",
-    val selectedCreator: CreatorVoiceProfile = CreatorVoiceCatalog.minecraftYouTubers.first(),
-    val ttsYouTubersTab: Boolean = true,
+    val selectedCreator: CreatorVoiceProfile = CreatorVoiceCatalog.dialectVoices.first(),
+    val ttsCategoryTab: TtsCategoryTab = TtsCategoryTab.DIALECTS,
+    val ttsGenderFilter: VoiceGender? = null,
+    val ttsAgeFilter: VoiceAgeGroup? = null,
+    val ttsDialectFilter: ArabDialect? = null,
+    val ttsDialectDepth: DialectDepth = DialectDepth.BALANCED,
+    val ttsStudioRoom: StudioVoiceRoom = StudioVoiceRoom.DRY,
+    val ttsQualityMode: TtsQualityMode = TtsQualityMode.FAST,
+    val ttsWarmthBoost: Float = (CreatorVoiceCatalog.dialectVoices.first().warmthBoostDb / 10f).coerceIn(0f, 0.65f),
+    val ttsClarityBoost: Float = (CreatorVoiceCatalog.dialectVoices.first().clarityBoostDb / 10f).coerceIn(0f, 0.70f),
     val useCloudAiVoice: Boolean = true,
     val ttsTone: TtsTone = TtsTone.CLEAR,
-    val ttsRate: Float = CreatorVoiceCatalog.minecraftYouTubers.first().defaultRate,
-    val ttsPitch: Float = CreatorVoiceCatalog.minecraftYouTubers.first().defaultPitch,
+    val ttsRate: Float = CreatorVoiceCatalog.dialectVoices.first().defaultRate,
+    val ttsPitch: Float = CreatorVoiceCatalog.dialectVoices.first().defaultPitch,
     val isGeneratingTts: Boolean = false,
     val isGeneratingAiScript: Boolean = false,
+    val previewingCreatorId: String? = null,
+    val previewLoadingCreatorId: String? = null,
     val aiTtsError: String? = null,
     val lastGeneratedTtsClip: AudioClip? = null,
     // Audio Effects
@@ -91,8 +109,15 @@ data class StudioUiState(
 class StudioViewModel(
     private val appContext: Context,
     private val currentUserId: String,
-    private val firestoreRepo: FirestoreStudioRepository
+    private val firestoreRepo: FirestoreStudioRepository?
 ) : ViewModel() {
+
+    companion object {
+        const val GUEST_USER_ID = "guest_local_session"
+    }
+
+    private val isCloudAuthenticated: Boolean
+        get() = firestoreRepo != null && currentUserId != GUEST_USER_ID
 
     private val database = AppDatabase.getInstance(appContext)
     private val repository = AudioLibraryRepository(database.audioClipDao())
@@ -127,46 +152,69 @@ class StudioViewModel(
     private var activeOriginalSamples: ShortArray = ShortArray(0)
     private var activeProcessedSamples: ShortArray = ShortArray(0)
     private var dspDebounceJob: Job? = null
+    private var previewJob: Job? = null
     private var hasAppliedSavedCreator = false
 
     private val audioDir: File
         get() = File(appContext.filesDir, "audio").apply { mkdirs() }
 
+    private val previewCacheDir: File
+        get() = File(appContext.cacheDir, "voice_previews").apply { mkdirs() }
+
+    private val previewMemoryCache = ConcurrentHashMap<String, ShortArray>()
+
     init {
         viewModelScope.launch {
-            val currentUser = Firebase.auth.currentUser
-            if (currentUser != null && currentUser.uid == currentUserId) {
-                firestoreRepo.syncSignedInProfile(currentUser)
+            player.isPlaying.collect { playing ->
+                if (!playing && _uiState.value.previewingCreatorId != null) {
+                    _uiState.value = _uiState.value.copy(previewingCreatorId = null)
+                }
             }
         }
-        viewModelScope.launch {
-            firestoreRepo.observeUserProfile(currentUserId)
-                .catch { error ->
-                    if (error is CancellationException) throw error
+        val repo = firestoreRepo
+        if (repo != null && currentUserId != GUEST_USER_ID) {
+            viewModelScope.launch {
+                val currentUser = Firebase.auth.currentUser
+                if (currentUser != null && currentUser.uid == currentUserId) {
+                    repo.syncSignedInProfile(currentUser)
                 }
-                .collect { profile ->
-                    _uiState.value = _uiState.value.copy(userProfile = profile)
-                    val favId = profile?.favoriteCreatorId
-                    if (!hasAppliedSavedCreator && !favId.isNullOrBlank()) {
-                        hasAppliedSavedCreator = true
-                        val creator = CreatorVoiceCatalog.findById(favId)
-                        _uiState.value = _uiState.value.copy(
-                            selectedCreator = creator,
-                            ttsYouTubersTab = creator.isMinecraftCreator,
-                            ttsRate = creator.defaultRate,
-                            ttsPitch = creator.defaultPitch
-                        )
+            }
+            viewModelScope.launch {
+                repo.observeUserProfile(currentUserId)
+                    .catch { error ->
+                        if (error is CancellationException) throw error
                     }
-                }
-        }
-        viewModelScope.launch {
-            firestoreRepo.observeVoiceProjects(currentUserId)
-                .catch { error ->
-                    if (error is CancellationException) throw error
-                }
-                .collect { projects ->
-                    _uiState.value = _uiState.value.copy(cloudProjects = projects)
-                }
+                    .collect { profile ->
+                        _uiState.value = _uiState.value.copy(userProfile = profile)
+                        val favId = profile?.favoriteCreatorId
+                        if (!hasAppliedSavedCreator && !favId.isNullOrBlank()) {
+                            hasAppliedSavedCreator = true
+                            val creator = CreatorVoiceCatalog.findById(favId)
+                            val tab = if (creator.isDialectVoice) {
+                                TtsCategoryTab.DIALECTS
+                            } else {
+                                TtsCategoryTab.STUDIO
+                            }
+                            _uiState.value = _uiState.value.copy(
+                                selectedCreator = creator,
+                                ttsCategoryTab = tab,
+                                ttsRate = creator.defaultRate,
+                                ttsPitch = creator.defaultPitch,
+                                ttsWarmthBoost = (creator.warmthBoostDb / 10f).coerceIn(0f, 0.65f),
+                                ttsClarityBoost = (creator.clarityBoostDb / 10f).coerceIn(0f, 0.70f)
+                            )
+                        }
+                    }
+            }
+            viewModelScope.launch {
+                repo.observeVoiceProjects(currentUserId)
+                    .catch { error ->
+                        if (error is CancellationException) throw error
+                    }
+                    .collect { projects ->
+                        _uiState.value = _uiState.value.copy(cloudProjects = projects)
+                    }
+            }
         }
     }
 
@@ -302,7 +350,11 @@ class StudioViewModel(
         }
     }
 
-    fun setActiveClip(clip: AudioClip, navigateTo: StudioTab? = null) {
+    fun setActiveClip(
+        clip: AudioClip,
+        navigateTo: StudioTab? = null,
+        autoPlay: Boolean = false
+    ) {
         viewModelScope.launch {
             val samples = withContext(Dispatchers.IO) {
                 WavCodec.readWavMonoSamples(File(clip.filePath))
@@ -325,9 +377,12 @@ class StudioViewModel(
             if (navigateTo != null) {
                 selectTab(navigateTo)
             } else if (_uiState.value.activeTab == StudioTab.VOICE_CHANGER) {
-                recomputeVoiceChangerAsync(autoPlay = false)
+                recomputeVoiceChangerAsync(autoPlay = autoPlay)
             } else if (_uiState.value.activeTab == StudioTab.EFFECTS) {
                 recomputeEffectsAsync()
+                if (autoPlay) player.play()
+            } else if (autoPlay) {
+                player.play()
             }
         }
     }
@@ -426,28 +481,114 @@ class StudioViewModel(
         }
     }
 
-    // --- Screen 3: Realistic AI Speech & Arab Minecraft YouTubers ---
+    // --- Screen 3: Realistic AI Dialects & Studio ---
 
     fun updateTtsText(text: String) {
         _uiState.value = _uiState.value.copy(ttsText = text, aiTtsError = null)
     }
 
-    fun setTtsYouTubersTab(isYouTubers: Boolean) {
+    fun selectTtsCategoryTab(tab: TtsCategoryTab) {
         val current = _uiState.value
-        val nextCreator = if (isYouTubers && !current.selectedCreator.isMinecraftCreator) {
-            CreatorVoiceCatalog.minecraftYouTubers.first()
-        } else if (!isYouTubers && current.selectedCreator.isMinecraftCreator) {
-            CreatorVoiceCatalog.studioProVoices.first()
+        if (current.ttsCategoryTab == tab) return
+        val nextRoster = when (tab) {
+            TtsCategoryTab.DIALECTS -> CreatorVoiceCatalog.dialectVoices
+            TtsCategoryTab.STUDIO -> CreatorVoiceCatalog.studioProVoices
+        }
+        val nextCreator = if (nextRoster.any { it.id == current.selectedCreator.id }) {
+            current.selectedCreator
+        } else {
+            nextRoster.first()
+        }
+        _uiState.value = current.copy(
+            ttsCategoryTab = tab,
+            selectedCreator = nextCreator,
+            ttsRate = nextCreator.defaultRate,
+            ttsPitch = nextCreator.defaultPitch,
+            ttsWarmthBoost = (nextCreator.warmthBoostDb / 10f).coerceIn(0f, 0.65f),
+            ttsClarityBoost = (nextCreator.clarityBoostDb / 10f).coerceIn(0f, 0.70f),
+            aiTtsError = null
+        )
+    }
+
+    fun setTtsGenderFilter(gender: VoiceGender?) {
+        _uiState.value = _uiState.value.copy(ttsGenderFilter = gender)
+    }
+
+    fun setTtsAgeFilter(ageGroup: VoiceAgeGroup?) {
+        _uiState.value = _uiState.value.copy(ttsAgeFilter = ageGroup)
+    }
+
+    fun setTtsQualityMode(mode: TtsQualityMode) {
+        _uiState.value = _uiState.value.copy(ttsQualityMode = mode)
+    }
+
+    fun applyQuickScriptTemplate(templateKey: String) {
+        val creator = _uiState.value.selectedCreator
+        val text = when (templateKey) {
+            "ad" -> "عرض استثنائي لفترة محدودة! جودة لا تضاهى وتجربة صُممت خصيصاً لك. اطلب الآن واصنع الفرق."
+            "story" -> "في تلك الليلة الهادئة، لم يكن أحد يعلم أن الصوت القادم من بعيد سيغيّر مسار الحكاية إلى الأبد..."
+            "youtube" -> "أهلاً بكم جميعاً في فيديو جديد ومميز! اليوم بنعيش تجربة غير عادية ومليئة بالمفاجآت، خلونا نبدأ!"
+            "eid" -> "كل عام وأنتم بألف خير وصحة وسعادة، أعاده الله عليكم وعلى أحبابكم باليمن والبركات!"
+            else -> creator.sampleIntroLine
+        }
+        _uiState.value = _uiState.value.copy(ttsText = text, aiTtsError = null)
+    }
+
+    fun setTtsDialectFilter(dialect: ArabDialect?) {
+        val current = _uiState.value
+        val nextDialect = if (current.ttsDialectFilter == dialect) null else dialect
+        val matching = CreatorVoiceCatalog.dialectVoices.filter { v ->
+            (nextDialect == null || v.dialect == nextDialect) &&
+                (current.ttsGenderFilter == null || v.gender == current.ttsGenderFilter) &&
+                (current.ttsAgeFilter == null || v.ageGroup == current.ttsAgeFilter)
+        }
+        val updatedCreator = if (
+            current.ttsCategoryTab == TtsCategoryTab.DIALECTS &&
+            matching.isNotEmpty() &&
+            matching.none { it.id == current.selectedCreator.id }
+        ) {
+            matching.first()
         } else {
             current.selectedCreator
         }
         _uiState.value = current.copy(
-            ttsYouTubersTab = isYouTubers,
-            selectedCreator = nextCreator,
-            ttsRate = nextCreator.defaultRate,
-            ttsPitch = nextCreator.defaultPitch,
-            aiTtsError = null
+            ttsDialectFilter = nextDialect,
+            selectedCreator = updatedCreator,
+            ttsRate = updatedCreator.defaultRate,
+            ttsPitch = updatedCreator.defaultPitch,
+            ttsWarmthBoost = (updatedCreator.warmthBoostDb / 10f).coerceIn(0f, 0.65f),
+            ttsClarityBoost = (updatedCreator.clarityBoostDb / 10f).coerceIn(0f, 0.70f)
         )
+    }
+
+    fun setTtsDialectDepth(depth: DialectDepth) {
+        _uiState.value = _uiState.value.copy(ttsDialectDepth = depth)
+    }
+
+    fun setTtsStudioRoom(room: StudioVoiceRoom) {
+        _uiState.value = _uiState.value.copy(ttsStudioRoom = room)
+    }
+
+    fun updateTtsWarmth(warmth: Float) {
+        _uiState.value = _uiState.value.copy(ttsWarmthBoost = warmth.coerceIn(0f, 0.65f))
+    }
+
+    fun updateTtsClarity(clarity: Float) {
+        _uiState.value = _uiState.value.copy(ttsClarityBoost = clarity.coerceIn(0f, 0.70f))
+    }
+
+    fun resetTtsTuning() {
+        val creator = _uiState.value.selectedCreator
+        _uiState.value = _uiState.value.copy(
+            ttsTone = TtsTone.CLEAR,
+            ttsDialectDepth = DialectDepth.BALANCED,
+            ttsStudioRoom = StudioVoiceRoom.DRY,
+            ttsRate = creator.defaultRate,
+            ttsPitch = creator.defaultPitch,
+            ttsWarmthBoost = (creator.warmthBoostDb / 10f).coerceIn(0f, 0.65f),
+            ttsClarityBoost = (creator.clarityBoostDb / 10f).coerceIn(0f, 0.70f)
+        )
+        postStatus("تمت استعادة الإعدادات المثالية لصوت ${creator.displayName}")
     }
 
     fun toggleCloudAiVoice(enabled: Boolean) {
@@ -456,15 +597,25 @@ class StudioViewModel(
 
     fun selectCreator(creator: CreatorVoiceProfile) {
         hasAppliedSavedCreator = true
+        val tab = if (creator.isDialectVoice) {
+            TtsCategoryTab.DIALECTS
+        } else {
+            TtsCategoryTab.STUDIO
+        }
         _uiState.value = _uiState.value.copy(
             selectedCreator = creator,
-            ttsYouTubersTab = creator.isMinecraftCreator,
+            ttsCategoryTab = tab,
             ttsRate = creator.defaultRate,
             ttsPitch = creator.defaultPitch,
+            ttsWarmthBoost = (creator.warmthBoostDb / 10f).coerceIn(0f, 0.65f),
+            ttsClarityBoost = (creator.clarityBoostDb / 10f).coerceIn(0f, 0.70f),
             aiTtsError = null
         )
-        viewModelScope.launch {
-            firestoreRepo.updateFavoriteCreator(currentUserId, creator.id)
+        if (isCloudAuthenticated) {
+            val repo = firestoreRepo
+            viewModelScope.launch {
+                repo?.updateFavoriteCreator(currentUserId, creator.id)
+            }
         }
     }
 
@@ -480,7 +631,124 @@ class StudioViewModel(
         _uiState.value = _uiState.value.copy(ttsPitch = pitch.coerceIn(0.75f, 1.35f))
     }
 
-    fun generateAiCreatorScript() {
+    fun previewVoice(creator: CreatorVoiceProfile) {
+        val current = _uiState.value
+        if (current.previewingCreatorId == creator.id && player.isPlaying.value) {
+            previewJob?.cancel()
+            player.pause()
+            _uiState.value = current.copy(previewingCreatorId = null, previewLoadingCreatorId = null)
+            return
+        }
+        if (current.previewLoadingCreatorId == creator.id) return
+
+        previewJob?.cancel()
+        previewJob = viewModelScope.launch {
+            player.stop()
+            selectCreator(creator)
+            val useAi = _uiState.value.useCloudAiVoice
+            val modeKey = if (useAi) "ai" else "local"
+            val cacheKey = "${creator.id}_${modeKey}_v2"
+
+            // 1. Instant < 2ms RAM hit
+            val ramSamples = previewMemoryCache[cacheKey]
+            if (ramSamples != null && ramSamples.isNotEmpty()) {
+                activeOriginalSamples = ramSamples
+                activeProcessedSamples = ramSamples
+                player.loadBuffers(ramSamples, ramSamples)
+                player.setCompareOriginal(false)
+                _uiState.value = _uiState.value.copy(
+                    previewLoadingCreatorId = null,
+                    previewingCreatorId = creator.id
+                )
+                player.play()
+                return@launch
+            }
+
+            _uiState.value = _uiState.value.copy(
+                previewLoadingCreatorId = creator.id,
+                previewingCreatorId = null,
+                aiTtsError = null
+            )
+
+            val cachedFile = File(previewCacheDir, "$cacheKey.wav")
+            val cachedSamples = if (cachedFile.exists() && cachedFile.length() > 1000L) {
+                withContext(Dispatchers.IO) { WavCodec.readWavMonoSamples(cachedFile) }
+            } else {
+                ShortArray(0)
+            }
+
+            val samplesResult: Result<ShortArray> = if (cachedSamples.isNotEmpty()) {
+                Result.success(cachedSamples)
+            } else {
+                synthesizePreviewFile(creator, cachedFile, useAi).mapCatching { res ->
+                    withContext(Dispatchers.IO) { WavCodec.readWavMonoSamples(res.wavFile) }
+                }
+            }
+
+            samplesResult.onSuccess { samples ->
+                if (samples.isEmpty()) {
+                    _uiState.value = _uiState.value.copy(previewLoadingCreatorId = null)
+                    postStatus("تعذر تشغيل المعاينة الصوتية", isError = true)
+                    return@onSuccess
+                }
+                previewMemoryCache[cacheKey] = samples
+                activeOriginalSamples = samples
+                activeProcessedSamples = samples
+                player.loadBuffers(samples, samples)
+                player.setCompareOriginal(false)
+                _uiState.value = _uiState.value.copy(
+                    previewLoadingCreatorId = null,
+                    previewingCreatorId = creator.id
+                )
+                player.play()
+            }.onFailure { err ->
+                val msg = err.message ?: "تعذر معاينة الصوت"
+                _uiState.value = _uiState.value.copy(
+                    previewLoadingCreatorId = null,
+                    previewingCreatorId = null,
+                    aiTtsError = msg
+                )
+                postStatus(msg, isError = true)
+            }
+        }
+    }
+
+    private suspend fun synthesizePreviewFile(
+        creator: CreatorVoiceProfile,
+        destFile: File,
+        useAi: Boolean
+    ): Result<com.example.audio.TtsSynthesisResult> {
+        return if (useAi) {
+            aiSpeechEngine.generateRealisticSpeech(
+                text = creator.sampleIntroLine,
+                creator = creator,
+                tone = _uiState.value.ttsTone,
+                userRate = creator.defaultRate,
+                userPitch = creator.defaultPitch,
+                destWavFile = destFile,
+                dialectDepth = _uiState.value.ttsDialectDepth,
+                warmthAmount = (creator.warmthBoostDb / 10f).coerceIn(0f, 0.55f),
+                clarityAmount = (creator.clarityBoostDb / 10f).coerceIn(0f, 0.60f),
+                studioRoom = _uiState.value.ttsStudioRoom,
+                qualityMode = TtsQualityMode.FAST,
+                isPreview = true
+            )
+        } else {
+            ttsEngine.synthesizeToStudioWav(
+                text = creator.sampleIntroLine,
+                persona = creator.fallbackPersona,
+                tone = _uiState.value.ttsTone,
+                userRate = creator.defaultRate,
+                userPitch = creator.defaultPitch,
+                destWavFile = destFile,
+                warmthBoostDb = creator.warmthBoostDb,
+                clarityBoostDb = creator.clarityBoostDb,
+                studioRoom = _uiState.value.ttsStudioRoom
+            )
+        }
+    }
+
+    fun generateAiCreatorScript(adaptExistingOnly: Boolean = false) {
         val state = _uiState.value
         if (state.isGeneratingAiScript) return
         viewModelScope.launch {
@@ -490,14 +758,22 @@ class StudioViewModel(
             )
             val result = aiSpeechEngine.generateCreatorScript(
                 creator = state.selectedCreator,
-                topicOrDraft = state.ttsText
+                topicOrDraft = state.ttsText,
+                dialectDepth = state.ttsDialectDepth,
+                adaptExistingOnly = adaptExistingOnly
             )
             result.onSuccess { generated ->
                 _uiState.value = _uiState.value.copy(
                     ttsText = generated,
                     isGeneratingAiScript = false
                 )
-                postStatus("تمت صياغة نص بأسلوب ${state.selectedCreator.displayName}")
+                postStatus(
+                    if (adaptExistingOnly) {
+                        "تم تحويل النص إلى لهجة ${state.selectedCreator.dialect.labelAr} بنجاح"
+                    } else {
+                        "تمت صياغة نص بأسلوب ${state.selectedCreator.displayName}"
+                    }
+                )
             }.onFailure { err ->
                 _uiState.value = _uiState.value.copy(
                     isGeneratingAiScript = false,
@@ -511,13 +787,16 @@ class StudioViewModel(
         val state = _uiState.value
         val trimmedText = state.ttsText.trim()
         if (trimmedText.isEmpty()) {
-            postStatus("يرجى كتابة نص عربي أو اختيار جملة مقترحة أولاً", isError = true)
+            postStatus("يرجى كتابة نص عربي أو اختيار قالب جاهز أولاً", isError = true)
             return
         }
+        previewJob?.cancel()
         viewModelScope.launch {
             player.stop()
             _uiState.value = _uiState.value.copy(
                 isGeneratingTts = true,
+                previewingCreatorId = null,
+                previewLoadingCreatorId = null,
                 aiTtsError = null
             )
             val dest = newAudioFile(if (state.useCloudAiVoice) "ai_voice" else "tts")
@@ -530,7 +809,13 @@ class StudioViewModel(
                     tone = state.ttsTone,
                     userRate = state.ttsRate,
                     userPitch = state.ttsPitch,
-                    destWavFile = dest
+                    destWavFile = dest,
+                    dialectDepth = state.ttsDialectDepth,
+                    warmthAmount = state.ttsWarmthBoost,
+                    clarityAmount = state.ttsClarityBoost,
+                    studioRoom = state.ttsStudioRoom,
+                    qualityMode = state.ttsQualityMode,
+                    isPreview = false
                 )
             } else {
                 ttsEngine.synthesizeToStudioWav(
@@ -540,8 +825,9 @@ class StudioViewModel(
                     userRate = state.ttsRate,
                     userPitch = state.ttsPitch,
                     destWavFile = dest,
-                    warmthBoostDb = creator.warmthBoostDb,
-                    clarityBoostDb = creator.clarityBoostDb
+                    warmthBoostDb = state.ttsWarmthBoost * 10f,
+                    clarityBoostDb = state.ttsClarityBoost * 10f,
+                    studioRoom = state.ttsStudioRoom
                 )
             }
 
@@ -564,19 +850,19 @@ class StudioViewModel(
                     lastGeneratedTtsClip = saved,
                     aiTtsError = null
                 )
-                setActiveClip(saved)
-                delay(120L)
-                player.play()
+                setActiveClip(saved, autoPlay = true)
                 postStatus("تم توليد الصوت الواقعي وحفظه في المكتبة")
 
-                // Persist project metadata to Firestore cloud for this signed-in user
-                firestoreRepo.saveVoiceProject(
-                    title = title,
-                    scriptText = trimmedText,
-                    creatorId = creator.id,
-                    sourceType = "TTS",
-                    durationMs = res.durationMs
-                )
+                // Persist project metadata to Firestore cloud for signed-in Google users only
+                if (isCloudAuthenticated) {
+                    firestoreRepo?.saveVoiceProject(
+                        title = title,
+                        scriptText = trimmedText,
+                        creatorId = creator.id,
+                        sourceType = "TTS",
+                        durationMs = res.durationMs
+                    )
+                }
             }.onFailure { err ->
                 val msg = err.message ?: "تعذر توليد الصوت"
                 _uiState.value = _uiState.value.copy(

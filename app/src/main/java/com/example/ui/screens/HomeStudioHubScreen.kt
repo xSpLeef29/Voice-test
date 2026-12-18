@@ -24,17 +24,21 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Logout
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.FileOpen
+import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.LibraryMusic
 import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.Pause
+import androidx.compose.material.icons.rounded.PersonOutline
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.RecordVoiceOver
 import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material.icons.rounded.VerifiedUser
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -55,8 +59,11 @@ import androidx.compose.ui.unit.dp
 import coil.compose.SubcomposeAsyncImage
 import coil.request.ImageRequest
 import com.example.R
+import com.example.model.ArabDialect
 import com.example.model.AudioClip
 import com.example.model.StudioTab
+import com.example.model.VoiceArchetype
+import com.example.ui.components.CartoonCharacterAvatar
 import com.example.ui.components.FlowDurationText
 import com.example.ui.components.SourceTypeBadge
 import com.example.ui.components.studioPressScale
@@ -83,6 +90,7 @@ private data class HubCardSpec(
 fun HomeStudioHubScreen(
     userDisplayName: String,
     userPhotoUrl: String?,
+    isGuest: Boolean = false,
     activeClip: AudioClip?,
     clipsCount: Int,
     cloudProjectsCount: Int,
@@ -91,15 +99,16 @@ fun HomeStudioHubScreen(
     onTogglePlay: () -> Unit,
     onOpenTab: (StudioTab) -> Unit,
     onImportAudioDirect: () -> Unit,
+    onLinkGoogleAccount: () -> Unit = {},
     onSignOut: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
-    val cards = remember(clipsCount, cloudProjectsCount, onOpenTab, onImportAudioDirect) {
+    val cards = remember(clipsCount, cloudProjectsCount, isGuest, onOpenTab, onImportAudioDirect) {
         listOf(
             HubCardSpec(
-                title = "أصوات اليوتيوبرز AI",
-                subtitle = "يوري، أمير سلاو، إيستيوب والمزيد",
+                title = "أصوات واللهجات AI",
+                subtitle = "58 صوتاً • 18 لهجة، نساء وأطفال",
                 icon = Icons.Rounded.AutoAwesome,
                 accent = AmberGold,
                 tag = "hub_card_tts",
@@ -107,7 +116,7 @@ fun HomeStudioHubScreen(
             ),
             HubCardSpec(
                 title = "التسجيل",
-                subtitle = "سجّل صوتك بنقاء",
+                subtitle = "سجّل صوتك بنقاء وعزل ذكي",
                 icon = Icons.Rounded.Mic,
                 accent = AmberSoft,
                 tag = "hub_card_record",
@@ -115,7 +124,7 @@ fun HomeStudioHubScreen(
             ),
             HubCardSpec(
                 title = "تغيير الصوت",
-                subtitle = "10 شخصيات صوتية مبتكرة",
+                subtitle = "10 شخصيات كرتونية واحترافية",
                 icon = Icons.Rounded.RecordVoiceOver,
                 accent = AmberGold,
                 tag = "hub_card_voice_changer",
@@ -123,7 +132,7 @@ fun HomeStudioHubScreen(
             ),
             HubCardSpec(
                 title = "استيراد ملف",
-                subtitle = "اختر صوتاً من جهازك",
+                subtitle = "اختر صوتاً من جهازك للمعالجة",
                 icon = Icons.Rounded.FileOpen,
                 accent = AmberSoft,
                 tag = "hub_card_import",
@@ -140,6 +149,8 @@ fun HomeStudioHubScreen(
             HubCardSpec(
                 title = "المكتبة",
                 subtitle = when {
+                    isGuest && clipsCount > 0 -> "$clipsCount ملفات محلية"
+                    isGuest -> "محلية مؤقتة • قص ودمج"
                     clipsCount > 0 -> "$clipsCount ملفات • $cloudProjectsCount سحابياً"
                     cloudProjectsCount > 0 -> "$cloudProjectsCount مشاريع سحابية"
                     else -> "ملفاتك والقص والدمج"
@@ -156,15 +167,15 @@ fun HomeStudioHubScreen(
         modifier = modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp, vertical = 14.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        // Real Photography Studio Hero Card
+        // Compact Luxury Studio Account & Hero Card
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(26.dp))
-                .border(1.dp, GlassBorderBright, RoundedCornerShape(26.dp))
+                .clip(RoundedCornerShape(24.dp))
+                .border(1.dp, GlassBorderBright, RoundedCornerShape(24.dp))
         ) {
             Image(
                 painter = painterResource(id = R.drawable.studio_hero_gold_1797017764624),
@@ -172,7 +183,7 @@ fun HomeStudioHubScreen(
                 contentScale = ContentScale.Crop,
                 modifier = Modifier
                     .matchParentSize()
-                    .alpha(0.46f)
+                    .alpha(0.38f)
             )
             Box(
                 modifier = Modifier
@@ -180,8 +191,8 @@ fun HomeStudioHubScreen(
                     .background(
                         Brush.verticalGradient(
                             colors = listOf(
-                                ObsidianDeep.copy(alpha = 0.45f),
-                                ObsidianDeep.copy(alpha = 0.90f)
+                                ObsidianDeep.copy(alpha = 0.52f),
+                                ObsidianDeep.copy(alpha = 0.94f)
                             )
                         )
                     )
@@ -190,17 +201,17 @@ fun HomeStudioHubScreen(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 18.dp, vertical = 20.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp)
+                    .padding(horizontal = 16.dp, vertical = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(14.dp)
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(56.dp)
+                            .size(54.dp)
                             .clip(CircleShape)
                             .border(
                                 1.5.dp,
@@ -208,6 +219,15 @@ fun HomeStudioHubScreen(
                                 CircleShape
                             )
                     ) {
+                        val fallbackAvatar: @Composable () -> Unit = {
+                            CartoonCharacterAvatar(
+                                archetype = if (isGuest) VoiceArchetype.YOUNG_MAN else VoiceArchetype.NARRATOR_PRO,
+                                dialect = ArabDialect.SA,
+                                seedKey = userDisplayName,
+                                accentColor = AmberGold,
+                                modifier = Modifier.fillMaxSize()
+                            )
+                        }
                         if (!userPhotoUrl.isNullOrBlank()) {
                             SubcomposeAsyncImage(
                                 model = ImageRequest.Builder(context)
@@ -216,67 +236,125 @@ fun HomeStudioHubScreen(
                                     .build(),
                                 contentDescription = userDisplayName,
                                 contentScale = ContentScale.Crop,
-                                error = {
-                                    Image(
-                                        painter = painterResource(id = R.drawable.studio_mic_emblem_1797017763247),
-                                        contentDescription = stringResource(R.string.app_name),
-                                        contentScale = ContentScale.Crop,
-                                        modifier = Modifier.fillMaxSize()
-                                    )
-                                },
+                                loading = { fallbackAvatar() },
+                                error = { fallbackAvatar() },
                                 modifier = Modifier.fillMaxSize()
                             )
                         } else {
-                            Image(
-                                painter = painterResource(id = R.drawable.studio_mic_emblem_1797017763247),
-                                contentDescription = stringResource(R.string.app_name),
-                                contentScale = ContentScale.Crop,
-                                modifier = Modifier.fillMaxSize()
-                            )
+                            fallbackAvatar()
                         }
                     }
 
-                    Column(modifier = Modifier.weight(1f)) {
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
                         Text(
-                            text = stringResource(R.string.app_name),
-                            style = MaterialTheme.typography.headlineMedium,
-                            color = TextPrimary
-                        )
-                        Text(
-                            text = "أهلاً، $userDisplayName",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = AmberSoft,
+                            text = userDisplayName,
+                            style = MaterialTheme.typography.titleLarge,
+                            color = TextPrimary,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
-                    }
-
-                    Surface(
-                        color = ObsidianDeep.copy(alpha = 0.72f),
-                        shape = RoundedCornerShape(50),
-                        border = androidx.compose.foundation.BorderStroke(1.dp, GlassBorderBright),
-                        modifier = Modifier
-                            .height(48.dp)
-                            .clip(RoundedCornerShape(50))
-                            .clickable(onClick = onSignOut)
-                            .testTag("hub_signout_btn")
-                    ) {
                         Row(
-                            modifier = Modifier.padding(horizontal = 12.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Rounded.Logout,
-                                contentDescription = "تسجيل الخروج",
-                                tint = TextSecondary,
-                                modifier = Modifier.size(18.dp)
-                            )
-                            Text(
-                                text = "خروج",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = TextPrimary
-                            )
+                            Surface(
+                                color = if (isGuest) {
+                                    ObsidianDeep.copy(alpha = 0.72f)
+                                } else {
+                                    AmberGold.copy(alpha = 0.16f)
+                                },
+                                shape = RoundedCornerShape(50),
+                                border = androidx.compose.foundation.BorderStroke(
+                                    1.dp,
+                                    if (isGuest) GlassBorderBright else AmberGold.copy(alpha = 0.45f)
+                                )
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = if (isGuest) Icons.Rounded.PersonOutline else Icons.Rounded.VerifiedUser,
+                                        contentDescription = null,
+                                        tint = if (isGuest) TextSecondary else AmberGold,
+                                        modifier = Modifier.size(12.dp)
+                                    )
+                                    Text(
+                                        text = stringResource(
+                                            if (isGuest) R.string.hub_account_guest else R.string.hub_account_synced
+                                        ),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = if (isGuest) TextSecondary else AmberSoft
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    IconButton(
+                        onClick = onSignOut,
+                        modifier = Modifier
+                            .clip(CircleShape)
+                            .background(ObsidianDeep.copy(alpha = 0.68f))
+                            .border(1.dp, GlassBorderBright, CircleShape)
+                            .testTag("hub_signout_btn")
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.Logout,
+                            contentDescription = "تسجيل الخروج",
+                            tint = AmberSoft,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                }
+
+                if (isGuest) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(ObsidianDeep.copy(alpha = 0.78f))
+                            .border(1.dp, AmberGold.copy(alpha = 0.35f), RoundedCornerShape(14.dp))
+                            .padding(horizontal = 12.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Info,
+                            contentDescription = null,
+                            tint = AmberGold,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Text(
+                            text = stringResource(R.string.hub_guest_banner),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = TextSecondary,
+                            modifier = Modifier.weight(1f)
+                        )
+                        Surface(
+                            color = AmberGold,
+                            shape = RoundedCornerShape(50),
+                            modifier = Modifier
+                                .minimumInteractiveComponentSize()
+                                .height(34.dp)
+                                .clip(RoundedCornerShape(50))
+                                .clickable(onClick = onLinkGoogleAccount)
+                                .testTag("hub_guest_google_btn")
+                        ) {
+                            Box(
+                                modifier = Modifier.padding(horizontal = 12.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.hub_guest_link_google),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = ObsidianDeep
+                                )
+                            }
                         }
                     }
                 }
@@ -294,17 +372,21 @@ fun HomeStudioHubScreen(
                     ) {
                         IconButton(
                             onClick = onTogglePlay,
-                            modifier = Modifier
-                                .size(38.dp)
-                                .clip(CircleShape)
-                                .background(AmberGold)
-                                .testTag("hub_active_play_btn")
+                            modifier = Modifier.testTag("hub_active_play_btn")
                         ) {
-                            Icon(
-                                imageVector = if (isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-                                contentDescription = "تشغيل",
-                                tint = ObsidianDeep
-                            )
+                            Box(
+                                modifier = Modifier
+                                    .size(38.dp)
+                                    .clip(CircleShape)
+                                    .background(AmberGold),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = if (isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                                    contentDescription = "تشغيل",
+                                    tint = ObsidianDeep
+                                )
+                            }
                         }
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
@@ -417,12 +499,12 @@ private fun DedicatedStudioCard(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
-                Spacer(modifier = Modifier.height(2.dp))
+                Spacer(modifier = Modifier.height(4.dp))
                 Text(
                     text = spec.subtitle,
                     style = MaterialTheme.typography.bodySmall,
                     color = TextSecondary,
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
             }
