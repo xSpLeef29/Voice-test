@@ -1,0 +1,163 @@
+<resources>
+    <string name="app_name">اسمع</string>
+
+    <!-- Navigation Tabs -->
+    <string name="nav_record">التسجيل</string>
+    <string name="nav_voice_changer">تغيير الصوت</string>
+    <string name="nav_tts">تحويل النص</string>
+    <string name="nav_effects">المؤثرات</string>
+    <string name="nav_library">المكتبة</string>
+
+    <!-- Header & Source Bar -->
+    <string name="studio_subtitle">استوديو الصوت</string>
+    <string name="source_active_label">الملف الحالي</string>
+    <string name="source_none_selected">لا يوجد ملف نشط</string>
+    <string name="source_recorded_tag">تسجيل</string>
+    <string name="source_imported_tag">مستورد</string>
+    <string name="source_tts_tag">نطق</string>
+    <string name="source_processed_tag">معدّل</string>
+    <string name="action_import_quick">استيراد</string>
+
+    <!-- Screen 1: Record & Import Studio -->
+    <string name="record_screen_title">التسجيل الصوتي</string>
+    <string name="record_screen_desc">سجّل صوتك أو استورد ملفاً</string>
+    <string name="record_status_ready">جاهز</string>
+    <string name="record_status_recording">يسجّل الآن</string>
+    <string name="record_status_paused">متوقف مؤقتاً</string>
+    <string name="record_status_completed">تم الحفظ</string>
+    <string name="record_btn_start">ابدأ التسجيل</string>
+    <string name="record_btn_stop">حفظ التسجيل</string>
+    <string name="record_btn_pause">إيقاف</string>
+    <string name="record_btn_resume">استئناف</string>
+    <string name="record_btn_rerecord">إعادة</string>
+    <string name="record_btn_listen">استماع</string>
+    <string name="record_btn_add_marker">علامة</string>
+    <string name="record_noise_reduction">عزل الضوضاء</string>
+    <string name="record_noise_reduction_desc">تنقية الخلفية تلقائياً</string>
+    <string name="record_markers_title">العلامات</string>
+    <string name="record_markers_empty">لا توجد علامات</string>
+    <string name="import_card_title">استيراد من الجهاز</string>
+    <string name="import_card_subtitle">اختر ملفاً صوتياً للمعالجة</string>
+    <string name="import_btn_browse">اختيار ملف صوتي</string>
+    <string name="import_decoding">جاري فتح الملف…</string>
+    <string name="send_to_voice_changer">تغيير الصوت</string>
+    <string name="send_to_effects">المؤثرات</string>
+    <string name="permission_mic_title">إذن الميكروفون</string>
+    <string name="permission_mic_desc">مطلوب للتسجيل الصوتي المباشر</string>
+    <string name="permission_mic_grant">السماح</string>
+
+    <!-- Screen 2: Voice Changer -->
+    <string name="vc_screen_title">تغيير الصوت</string>
+    <string name="vc_screen_desc">اختر الشخصية الصوتية</string>
+    <string name="vc_char_original">طبيعي</string>
+    <string name="vc_char_original_desc">الأصل</string>
+    <string name="vc_char_woman">امرأة</string>
+    <string name="vc_char_woman_desc">نبرة دافئة</string>
+    <string name="vc_char_child">طفل</string>
+    <string name="vc_char_child_desc">صوت طفولي</string>
+    <string name="vc_char_man">رجل</string>
+    <string name="vc_char_man_desc">نبرة عميقة</string>
+    <string name="vc_char_robot">روبوت</string>
+    <string name="vc_char_robot_desc">صوت آلي</string>
+    <string name="vc_char_monster">وحش</string>
+    <string name="vc_char_monster_desc">صوت غليظ</string>
+    <string name="vc_char_cinematic">سينمائي</string>
+    <string name="vc_char_radio">راديو كلاسيك</string>
+    <string name="vc_char_space">كائن فضائي</string>
+    <string name="vc_char_chipmunk">سريع مرح</string>
+    <string name="vc_wet_dry_label">قوة التأثير</string>
+    <string name="vc_preview_btn">معاينة</string>
+    <string name="vc_stop_preview_btn">إيقاف</string>
+    <string name="vc_save_clip_btn">حفظ</string>
+
+    <!-- Auth & Account -->
+    <string name="auth_cta_title">سجل الآن</string>
+    <string name="auth_google_btn">تسجيل الدخول بكوكل</string>
+    <string name="auth_google_loading">جاري الدخول…</string>
+
+    <!-- Screen 3: Text-to-Speech & AI YouTubers Studio -->
+    <string name="tts_screen_title">استوديو الصوت الذكي</string>
+    <string name="tts_screen_desc">اكتب النص واستمع إليه</string>
+    <string name="tts_subtitle_ai">أداء بشري واقعي وأصوات يوتيوبرز ماين كرافت</string>
+    <string name="tts_subtitle_local">محرك النطق المحلي السريع</string>
+    <string name="tts_engine_ai">ذكاء اصطناعي واقعي</string>
+    <string name="tts_engine_local">محرك الجهاز</string>
+    <string name="tts_tab_youtubers">يوتيوبرز ماين كرافت</string>
+    <string name="tts_tab_studio">أصوات الاستوديو</string>
+    <string name="tts_sample_line_btn">جملة مقترحة</string>
+    <string name="tts_ai_write_btn">صياغة بأسلوبه AI</string>
+    <string name="tts_ai_writing">جاري الكتابة…</string>
+    <string name="tts_switch_to_local_btn">استخدام محرك الجهاز البديل</string>
+    <string name="tts_input_hint">اكتب النص العربي هنا ليقرأه بصوت واقعي…</string>
+    <string name="tts_char_count">الأحرف</string>
+    <string name="tts_persona_label">الشخصية</string>
+    <string name="tts_persona_male">رجل</string>
+    <string name="tts_persona_female">امرأة</string>
+    <string name="tts_persona_child">طفل</string>
+    <string name="tts_persona_narrative">سردي</string>
+    <string name="tts_persona_news">إخباري</string>
+    <string name="tts_rate_label">السرعة</string>
+    <string name="tts_pitch_label">الطبقة</string>
+    <string name="tts_tone_label">النبرة</string>
+    <string name="tts_tone_clear">واضح</string>
+    <string name="tts_tone_warm">دافئ</string>
+    <string name="tts_tone_energetic">حيوي</string>
+    <string name="tts_generate_btn">توليد وتشغيل</string>
+    <string name="tts_generating">جاري التوليد…</string>
+    <string name="tts_ai_generating">جاري التوليد بالذكاء الاصطناعي…</string>
+    <string name="tts_share_btn">مشاركة</string>
+    <string name="tts_sample_1">بِسْمِ اللَّهِ الرَّحْمَنِ الرَّحِيمِ، أَهْلاً بِكُمْ فِي صَدَى سْتُودْيُو</string>
+    <string name="tts_sample_2">مرحباً بكم، إليكم موجز الأخبار لهذا اليوم</string>
+
+    <!-- Screen 4: Audio Effects & Acoustics -->
+    <string name="fx_screen_title">المؤثرات الصوتية</string>
+    <string name="fx_screen_desc">ضبط الصدى والعمق والصفاء</string>
+    <string name="fx_haram_preset_title">أجواء المسجد الحرام</string>
+    <string name="fx_haram_preset_desc">صدى خفيف ووقار ووضوح</string>
+    <string name="fx_reverb_section">الصدى والأجواء</string>
+    <string name="fx_reverb_mix">قوة الصدى</string>
+    <string name="fx_reverb_decay">امتداد الصدى</string>
+    <string name="fx_spatial_label">اتساع ثلاثي الأبعاد</string>
+    <string name="fx_preset_cinema">سينمائي</string>
+    <string name="fx_preset_radio">إذاعي</string>
+    <string name="fx_preset_3d">ثلاثي الأبعاد</string>
+    <string name="fx_body_section">القوة والضخامة</string>
+    <string name="fx_bass_label">تضخيم الصوت</string>
+    <string name="fx_depth_label">عمق الصوت</string>
+    <string name="fx_comp_label">توازن الصوت</string>
+    <string name="fx_eq_section">الترددات والصفاء</string>
+    <string name="fx_eq_low">منخفض</string>
+    <string name="fx_eq_mid">متوسط</string>
+    <string name="fx_eq_high">مرتفع</string>
+    <string name="fx_warmth_label">الدفء</string>
+    <string name="fx_clarity_label">الصفاء</string>
+    <string name="fx_echo_label">صدى خفيف</string>
+    <string name="fx_compare_original">الأصلي</string>
+    <string name="fx_compare_processed">المعدّل</string>
+    <string name="fx_reset_btn">افتراضي</string>
+    <string name="fx_apply_save_btn">حفظ التعديل</string>
+
+    <!-- Screen 5: Extra Tools & Library -->
+    <string name="lib_screen_title">المكتبة والأدوات</string>
+    <string name="lib_screen_desc">ملفاتك وقص ودمج المقاطع</string>
+    <string name="tools_trim_title">قص المقطع</string>
+    <string name="tools_trim_apply">حفظ المقصوص</string>
+    <string name="tools_join_title">دمج مقطعين</string>
+    <string name="tools_join_pick">اختر المقطع الثاني</string>
+    <string name="tools_join_apply">دمج وحفظ</string>
+    <string name="tools_normalize_title">توازن الصوت التلقائي</string>
+    <string name="tools_normalize_desc">ضبط مستوى الصوت تلقائياً</string>
+    <string name="tools_normalize_apply">تطبيق التوازن</string>
+    <string name="library_section_title">الملفات المحفوظة</string>
+    <string name="library_empty_title">لا توجد ملفات بعد</string>
+    <string name="library_empty_desc">سجّل صوتاً أو استورد ملفاً ليظهر هنا</string>
+    <string name="library_rename">تسمية</string>
+    <string name="library_load_studio">مؤثرات</string>
+    <string name="library_export_wav">حفظ WAV</string>
+    <string name="library_export_m4a">حفظ M4A</string>
+    <string name="library_share">مشاركة</string>
+    <string name="library_delete">حذف</string>
+    <string name="dialog_rename_title">تغيير الاسم</string>
+    <string name="dialog_confirm">حفظ</string>
+    <string name="dialog_cancel">إلغاء</string>
+</resources>

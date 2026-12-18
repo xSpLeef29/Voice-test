@@ -1,0 +1,113 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated user studio profile and preferences stored under /users/{userId}.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID matching request.auth.uid."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "User display name."
+        },
+        "email": {
+          "type": "string",
+          "description": "Optional verified user email address."
+        },
+        "photoUrl": {
+          "type": "string",
+          "description": "Optional profile photo HTTPS URL."
+        },
+        "favoriteCreatorId": {
+          "type": "string",
+          "description": "Optional preferred YouTuber voice creator preset ID."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp (FieldValue.serverTimestamp()) on creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp (FieldValue.serverTimestamp()) on update."
+        }
+      },
+      "required": [
+        "userId",
+        "displayName",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "VoiceProjectRecord": {
+      "title": "VoiceProjectRecord",
+      "description": "Saved studio voice script, selected YouTuber style, and audio clip metadata synced per user.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "title": {
+          "type": "string",
+          "description": "Project or clip title."
+        },
+        "scriptText": {
+          "type": "string",
+          "description": "Arabic script text used for AI voice generation."
+        },
+        "creatorId": {
+          "type": "string",
+          "description": "Selected YouTuber or studio voice profile ID."
+        },
+        "sourceType": {
+          "type": "string",
+          "enum": ["TTS", "RECORDED", "IMPORTED", "PROCESSED"],
+          "description": "Clip origin type matching ClipSourceType."
+        },
+        "durationMs": {
+          "type": "integer",
+          "description": "Audio duration in milliseconds."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp (FieldValue.serverTimestamp()) on creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp (FieldValue.serverTimestamp()) on update."
+        }
+      },
+      "required": [
+        "userId",
+        "title",
+        "scriptText",
+        "creatorId",
+        "sourceType",
+        "durationMs",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/UserProfile"
+      },
+      "description": "Per-user studio profile document isolated by userId."
+    },
+    "/users/{userId}/voiceProjects/{projectId}": {
+      "schema": {
+        "$ref": "#/entities/VoiceProjectRecord"
+      },
+      "description": "User-owned collection of AI voice scripts and studio clip presets."
+    }
+  }
+}
